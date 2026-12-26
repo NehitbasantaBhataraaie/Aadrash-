@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized school administrator UID granting write access to school data.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["superadmin", "admin", "teacher"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "School": {
+      "title": "School",
+      "description": "Top-level school configuration, active sheet pointer, and academic session lists.",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "motto": { "type": "string", "maxLength": 250 },
+        "address": { "type": "string", "maxLength": 250 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "email": { "type": "string", "maxLength": 150 },
+        "activeSheetId": { "type": "string", "maxLength": 128 },
+        "publicPortalUrl": { "type": "string", "maxLength": 500 },
+        "defaultLogoUrl": { "type": "string", "maxLength": 500 },
+        "defaultProducerUrl": { "type": "string", "maxLength": 500 },
+        "producerName": { "type": "string", "maxLength": 120 },
+        "producerPosition": { "type": "string", "enum": ["left", "right", "hide"] },
+        "academicYears": { "type": "array" },
+        "sections": { "type": "array" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["schoolId", "name", "ownerId", "updatedAt", "createdAt"]
+    },
+    "ResultSheet": {
+      "title": "ResultSheet",
+      "description": "A class/section/exam result sheet containing settings, signatures, grading remarks, and subjects.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "savedAt": { "type": "string", "maxLength": 40 },
+        "isPublished": { "type": "boolean" },
+        "settings": { "type": "object" },
+        "subjects": { "type": "array" },
+        "studentCount": { "type": "number" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolId", "label", "isPublished", "settings", "subjects", "studentCount", "ownerId", "updatedAt", "createdAt"]
+    },
+    "StudentRecord": {
+      "title": "StudentRecord",
+      "description": "Individual student profile, attendance, and subject marks within a result sheet.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sn": { "type": "number" },
+        "schoolCode": { "type": "string", "maxLength": 60 },
+        "schoolName": { "type": "string", "maxLength": 200 },
+        "address": { "type": "string", "maxLength": 250 },
+        "symbolNo": { "type": "string", "maxLength": 60 },
+        "section": { "type": "string", "maxLength": 30 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "sex": { "type": "string", "enum": ["", "1", "2", "3"] },
+        "dob": { "type": "string", "maxLength": 40 },
+        "fatherName": { "type": "string", "maxLength": 150 },
+        "motherName": { "type": "string", "maxLength": 150 },
+        "localSubject": { "type": "string", "maxLength": 120 },
+        "attendance": { "type": "string", "maxLength": 20 },
+        "marks": { "type": "object" },
+        "resultOverride": { "type": "string", "maxLength": 20 },
+        "isPublished": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sn", "name", "marks", "isPublished", "ownerId", "updatedAt", "createdAt"]
+    },
+    "BackupLog": {
+      "title": "BackupLog",
+      "description": "Metadata log of cloud and manual backup snapshots created by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sheetCount": { "type": "number" },
+        "studentCount": { "type": "number" },
+        "source": { "type": "string", "enum": ["auto-sync", "manual-cloud", "json-export", "excel-export", "html-export"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "schoolId", "label", "sheetCount", "studentCount", "source", "createdBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Whitelist of authorized administrator accounts."
+    },
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/School" },
+      "description": "Top-level school metadata and global configuration."
+    },
+    "/schools/{schoolId}/sheets/{sheetId}": {
+      "schema": { "$ref": "#/entities/ResultSheet" },
+      "description": "Result sheets per class/exam with subjects, signatures, and settings."
+    },
+    "/schools/{schoolId}/sheets/{sheetId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentRecord" },
+      "description": "Individual student records and marks for a result sheet."
+    },
+    "/schools/{schoolId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupLog" },
+      "description": "Backup audit log entries created by admins."
+    }
+  }
+}

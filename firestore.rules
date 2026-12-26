@@ -1,0 +1,274 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVES ====================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'upadhayaybasant22@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptBoundedList(data, key, maxLen) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxLen
+      );
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        isOptString(data, 'displayName', 120) &&
+        data.role is string && data.role in ['superadmin', 'admin', 'teacher'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSchool(data) {
+      return data.keys().hasAll(['schoolId', 'name', 'ownerId', 'updatedAt', 'createdAt']) &&
+        data.keys().hasOnly([
+          'schoolId', 'name', 'motto', 'address', 'phone', 'email',
+          'activeSheetId', 'publicPortalUrl', 'defaultLogoUrl', 'defaultProducerUrl',
+          'producerName', 'producerPosition', 'academicYears', 'sections',
+          'ownerId', 'updatedAt', 'createdAt'
+        ]) &&
+        isValidId(data.schoolId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        isOptString(data, 'motto', 250) &&
+        isOptString(data, 'address', 250) &&
+        isOptString(data, 'phone', 50) &&
+        isOptString(data, 'email', 150) &&
+        isOptString(data, 'activeSheetId', 128) &&
+        isOptString(data, 'publicPortalUrl', 500) &&
+        isOptString(data, 'defaultLogoUrl', 500) &&
+        isOptString(data, 'defaultProducerUrl', 500) &&
+        isOptString(data, 'producerName', 120) &&
+        (!( 'producerPosition' in data) || (data.producerPosition is string && data.producerPosition in ['left', 'right', 'hide'])) &&
+        isOptBoundedList(data, 'academicYears', 30) &&
+        isOptBoundedList(data, 'sections', 30) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidResultSheet(data) {
+      return data.keys().hasAll([
+          'id', 'schoolId', 'label', 'isPublished', 'settings', 'subjects',
+          'studentCount', 'ownerId', 'updatedAt', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'schoolId', 'label', 'savedAt', 'isPublished', 'settings',
+          'subjects', 'studentCount', 'ownerId', 'updatedAt', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 200 &&
+        isOptString(data, 'savedAt', 40) &&
+        data.isPublished is bool &&
+        data.settings is map &&
+        data.subjects is list && data.subjects.size() <= 30 &&
+        data.studentCount is number && data.studentCount >= 0 && data.studentCount <= 5000 &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStudentRecord(data) {
+      return data.keys().hasAll([
+          'id', 'sn', 'name', 'marks', 'isPublished', 'ownerId', 'updatedAt', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sn', 'schoolCode', 'schoolName', 'address', 'symbolNo',
+          'section', 'name', 'sex', 'dob', 'fatherName', 'motherName',
+          'localSubject', 'attendance', 'marks', 'resultOverride',
+          'isPublished', 'ownerId', 'updatedAt', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.sn is number && data.sn >= 0 && data.sn <= 10000 &&
+        isOptString(data, 'schoolCode', 60) &&
+        isOptString(data, 'schoolName', 200) &&
+        isOptString(data, 'address', 250) &&
+        isOptString(data, 'symbolNo', 60) &&
+        isOptString(data, 'section', 30) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 150 &&
+        (!('sex' in data) || (data.sex is string && data.sex in ['', '1', '2', '3'])) &&
+        isOptString(data, 'dob', 40) &&
+        isOptString(data, 'fatherName', 150) &&
+        isOptString(data, 'motherName', 150) &&
+        isOptString(data, 'localSubject', 120) &&
+        isOptString(data, 'attendance', 20) &&
+        data.marks is map &&
+        isOptString(data, 'resultOverride', 20) &&
+        data.isPublished is bool &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBackupLog(data) {
+      return data.keys().hasAll([
+          'id', 'schoolId', 'label', 'sheetCount', 'studentCount',
+          'source', 'createdBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'schoolId', 'label', 'sheetCount', 'studentCount',
+          'source', 'createdBy', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.schoolId) &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 200 &&
+        data.sheetCount is number && data.sheetCount >= 0 && data.sheetCount <= 1000 &&
+        data.studentCount is number && data.studentCount >= 0 && data.studentCount <= 100000 &&
+        data.source is string && data.source in ['auto-sync', 'manual-cloud', 'json-export', 'excel-export', 'html-export'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    // ==================== ADMINS ====================
+    match /admins/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming()) &&
+        incoming().uid == uid && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // ==================== SCHOOLS ====================
+    match /schools/{schoolId} {
+      // School public header info is readable by portal visitors; only admins can modify
+      allow get: if isValidId(schoolId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(schoolId) && isValidSchool(incoming()) &&
+        incoming().schoolId == schoolId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidSchool(incoming()) && isAdmin() && isValidId(schoolId) &&
+        incoming().schoolId == existing().schoolId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'motto', 'address', 'phone', 'email',
+          'activeSheetId', 'publicPortalUrl', 'defaultLogoUrl', 'defaultProducerUrl',
+          'producerName', 'producerPosition', 'academicYears', 'sections', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(schoolId);
+
+      // ==================== RESULT SHEETS ====================
+      match /sheets/{sheetId} {
+        allow get: if isValidId(schoolId) && isValidId(sheetId) && (
+          isAdmin() || existing().isPublished == true
+        );
+        allow list: if isValidId(schoolId) && (
+          isAdmin() || existing().isPublished == true
+        );
+        allow create: if isAdmin() && isValidId(schoolId) && isValidId(sheetId) &&
+          isValidResultSheet(incoming()) &&
+          incoming().id == sheetId &&
+          incoming().schoolId == schoolId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/schools/$(schoolId));
+        allow update: if isValidResultSheet(incoming()) && isAdmin() &&
+          isValidId(schoolId) && isValidId(sheetId) &&
+          incoming().id == existing().id &&
+          incoming().schoolId == existing().schoolId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'label', 'savedAt', 'isPublished', 'settings', 'subjects', 'studentCount', 'updatedAt'
+          ]);
+        allow delete: if isAdmin() && isValidId(schoolId) && isValidId(sheetId);
+
+        // ==================== STUDENTS ====================
+        match /students/{studentId} {
+          allow get: if isValidId(schoolId) && isValidId(sheetId) && isValidId(studentId) && (
+            isAdmin() || existing().isPublished == true
+          );
+          allow list: if isValidId(schoolId) && isValidId(sheetId) && (
+            isAdmin() || existing().isPublished == true
+          );
+          allow create: if isAdmin() && isValidId(schoolId) && isValidId(sheetId) && isValidId(studentId) &&
+            isValidStudentRecord(incoming()) &&
+            incoming().id == studentId &&
+            incoming().ownerId == request.auth.uid &&
+            incoming().createdAt == request.time &&
+            incoming().updatedAt == request.time &&
+            exists(/databases/$(database)/documents/schools/$(schoolId)/sheets/$(sheetId));
+          allow update: if isValidStudentRecord(incoming()) && isAdmin() &&
+            isValidId(schoolId) && isValidId(sheetId) && isValidId(studentId) &&
+            incoming().id == existing().id &&
+            incoming().ownerId == existing().ownerId &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'sn', 'schoolCode', 'schoolName', 'address', 'symbolNo',
+              'section', 'name', 'sex', 'dob', 'fatherName', 'motherName',
+              'localSubject', 'attendance', 'marks', 'resultOverride',
+              'isPublished', 'updatedAt'
+            ]);
+          allow delete: if isAdmin() && isValidId(schoolId) && isValidId(sheetId) && isValidId(studentId);
+        }
+      }
+
+      // ==================== BACKUP AUDIT LOGS (ADMIN ONLY) ====================
+      match /backups/{backupId} {
+        allow get: if isAdmin() && isValidId(schoolId) && isValidId(backupId);
+        allow list: if isAdmin() && isValidId(schoolId);
+        allow create: if isAdmin() && isValidId(schoolId) && isValidId(backupId) &&
+          isValidBackupLog(incoming()) &&
+          incoming().id == backupId &&
+          incoming().schoolId == schoolId &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/schools/$(schoolId));
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(schoolId) && isValidId(backupId);
+      }
+    }
+  }
+}
