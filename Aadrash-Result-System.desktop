@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Aadrash School Result System
+Comment=School Management and Online Result System
+Exec=sh -c "command -v google-chrome >/dev/null && google-chrome --app=https://ais-dev-k6xlvnozvsvl22mnmbznir-502569678531.asia-southeast1.run.app || xdg-open https://ais-dev-k6xlvnozvsvl22mnmbznir-502569678531.asia-southeast1.run.app"
+Terminal=false
+Categories=Education;Office;
